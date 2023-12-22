@@ -1,6 +1,6 @@
 ## Captured Packet Named Pipe
 
-Wireshark passes an extcap the path to a named pipe using the `--fifo NAMEDPIPEPATH` CLI argument, in addition to the `--capture` argument.
+Wireshark passes an extcap the path to a named pipe using the `--fifo NAMEDPIPEPATH` CLI argument, in addition to the `--capture` argument. That's where the extcap is supposed to stuff the captured packets into. And that's the simple part of the story, so let's move on to the dirty details.
 
 ## Signalling an Extcap the End of the Capture
 
