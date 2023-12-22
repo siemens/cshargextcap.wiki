@@ -78,7 +78,65 @@ else:
 
 ### Fstat
 
+In this particular usecase of an extcap named pipe we know that Wireshark ultimatively unlinks the named pipe on the filesystem. We simply query the number of hard links still present from time to time, waiting for the number to drop to zero. Due to the polling not the most elegant workaround, but at least works on macOS.
+
 ```python
+# pype-fstat.py
+
+# Queries the number of hard links on the named pipe and wait for the number to
+# drop to zero as Wireshark unlinks the named pipe upon stopping the capture
+# from an extcap. Works at least on macOS.
+
+import os
+import tempfile
+import atexit
+import shutil
+import time
+import select
+
+def writer(fifoname):
+    print("writer: start...")
+    wfd = os.open(fifoname, os.O_WRONLY)
+    t = 0
+    wait = 0.250 # ms
+    while t <= 4.0:
+        stat = os.fstat(wfd)
+        if stat.st_nlink == 0:
+            print("reader has disconnected")
+            return
+        t+=wait
+        time.sleep(wait)
+    print("ERROR: timed out, disconnect not detected")
+
+def reader(fifoname):
+    print("reader: start...")
+    rfd = os.open(fifoname, os.O_RDONLY)
+    print("sleeping...")
+    time.sleep(2.0)
+    os.close(rfd)
+    print("reader closed")
+
+def cleanup(tmpdir):
+    print("removing", tmpdir)
+    shutil.rmtree(tmpdir)
+
+tmpdir = tempfile.mkdtemp(prefix="pype-")
+fifoname = os.path.join(tmpdir, "fifo")
+print("named pipe", fifoname)
+os.mkfifo(fifoname, 0o600)
+atexit.register(cleanup, tmpdir)
+
+childpid = os.fork()
+atexit.unregister(cleanup)
+if childpid == 0:
+    writer(fifoname)
+else:
+    atexit.register(cleanup, tmpdir)
+    reader(fifoname)
+    atexit.unregister(cleanup)
+    cleanup(tmpdir)
+    print("waiting for writer to terminate...")
+    os.waitpid(childpid, 0)
 ```
 
 ### Kqueue EOF
