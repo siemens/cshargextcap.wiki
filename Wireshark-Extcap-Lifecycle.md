@@ -10,6 +10,10 @@ Wireshark passes an extcap the path to a named pipe using the `--fifo NAMEDPIPEP
 >
 > The sure fire way is, if the pipe gets closed, end the extcap from the extcap side.
 
+> [Wireshark-dev: Re: [Wireshark-dev] How to stop extcap gracefully](https://www.wireshark.org/lists/wireshark-dev/202111/msg00026.html):
+>
+> extcap programs work a little differently than capture interfaces, as such it was meant as a management system for piped input, where you have either a finite number of packets to send to wireshark or you have total control over what to send. **When you have sent all the information you wanted to send, you simply exit the program. If Wireshark closes the pipe before, we "should" cleanly exit due to the fact that dumpcap closes the control stream and terminates the program execution**, as we are running in a child-thread. We have seen in the past, that this might not always happen 100% [_emphasis ours_]
+
 While this is the general idea, the details are _slightly different_ between the unix and Windows platforms.
 
 ### ...on Unix
@@ -33,3 +37,4 @@ So the bottom line for extcaps on Windows is: check the pipe! `cshargextcap` doe
 ## References
 
 - [How to properly finalize capture in a Wireshark extcap plugin?](https://seclists.org/wireshark/2020/Nov/83) (seclists.org/wireshark) – albeit slightly outdated in the details, gives a rough idea of the differences between extcap lifecycle on Windows versus unix-likes.
+- [issue #17131: Wireshark has no way to properly cleanup in extcap plugin on Windows](https://gitlab.com/wireshark/wireshark/-/issues/17131) – still open at the time of writing. Mentions that the toolbar (signal) pipe mechanism doesn't see much traction, due to its complexity in multi-threading in a simple extcap just for proper wind-down. As for multi-threading, we have go routines, so it's more about the complexity of handling the toolbar protocol.
