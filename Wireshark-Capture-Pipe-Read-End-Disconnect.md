@@ -1,5 +1,12 @@
 Within an extcap's lifecycle, the `cshargextcap` tries to detect when Wireshark disconnects its reading (consumer) end from the named pipe it passed the extcap at start. As it turns out, detecting on the producer/writer end of a named pipe that the consumer/reader has disconnected opens a can of worms.
 
+## Named Pipes Becoming Readable (POSIX SUSv3)
+
+Highly recommended reading: [select would indicate pipe is readable when there's no data in pipe and write end is closed?](https://unix.stackexchange.com/questions/591959/select-would-indicate-pipe-is-readable-when-theres-no-data-in-pipe-and-write-en). This StackExchange question cites from Michael Kerrisk's highly recommended [The Linux Programming Interface](https://man7.org/tlpi/) regarding `select()` and `poll()` indications on the read as well as write end, for different combinations of enough buffer available and/or the other end being not connected/disconnected. Notably:
+
+- table 63-5 doesn't mention the writing end becoming _readable_ for `select()` upon the reader disconnecting.
+- table 63-5 mentions `poll()` returning `POLLOUT | POLLERR` upon the reading disconnecting. Except that macOS doesn't implement this behavior.
+
 ## Linux
 
 On Linux, there are at least two different working methods:
