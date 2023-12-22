@@ -28,7 +28,7 @@ While this is the general idea, the details are _slightly different_ between the
 
 - `TerminateProcess` instead of `SIGKILL`.
 
-So the bottom line for extcaps on Windows is: check the pipe! `cshargextcap` does this by writing empty strings using `syscall.Write` from time to time and watching for an error to be returned, or not.
+So the bottom line for extcaps on Windows is: check the pipe! `cshargextcap` does this by writing empty strings using [`syscall.Write`](https://pkg.go.dev/syscall#Write) from time to time and watching for an error to be returned, or not. This is basically what Wireshark developer Roland Knall pointed out in the mailing list reply linked to above (_nota bene:_ Roland is the one who wrote at least a great deal of the extcap interface to get the ball rolling, at least according to what I've been told at a SharkFest).
 
 ## References
 
