@@ -22,9 +22,11 @@ While this is the general idea, the details are _slightly different_ between the
 
 - `SIGTERM` from [`extcap_request_stop`](https://gitlab.com/wireshark/wireshark/-/blob/f863b276c3d78c83d934d822b4bdec5d7ada9b3b/extcap.c#L1236).
 
-- `SIGKILL` from [`extcap_terminate_cb`](https://gitlab.com/wireshark/wireshark/-/blob/f863b276c3d78c83d934d822b4bdec5d7ada9b3b/extcap.c#L1207): 
+- `SIGKILL` from [`extcap_terminate_cb`](https://gitlab.com/wireshark/wireshark/-/blob/f863b276c3d78c83d934d822b4bdec5d7ada9b3b/extcap.c#L1207).
 
-## ...on Windows
+However, in view of the limited signalling available on the Windows platform and considering Roland Knapp's explainations linked to above, it might be the "easiest" way to stick with packet capture pipe monitoring. Until we collide with the macOS platform and its interpretation of famous POSIX SUSv3 syscalls... 🤦🏼
+
+### ...on Windows
 
 - in lieu of the unix `SIGINT` a Windows extcap gets sent a `"QUIT"` message via its "signal pipe", see [`signal_pipe_capquit_to_child`](https://gitlab.com/wireshark/wireshark/-/blob/f863b276c3d78c83d934d822b4bdec5d7ada9b3b/capture/capture_sync.c#L2190). This is literally the `"QUIT"` sequence which should violate the signal pipe protocol where the first byte of any message should be an ASCII `"T"`. ...and if a Windows extcap doesn't use a signal message? 🤷🏼
 
