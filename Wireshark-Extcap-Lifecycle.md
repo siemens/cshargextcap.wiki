@@ -34,6 +34,10 @@ While this is the general idea, the details are _slightly different_ between the
 
 So the bottom line for extcaps on Windows is: check the pipe! `cshargextcap` does this by writing empty strings using [`syscall.Write`](https://pkg.go.dev/syscall#Write) from time to time and watching for an error to be returned, or not. This is basically what Wireshark developer Roland Knall pointed out in the mailing list reply linked to above (_nota bene:_ Roland is the one who wrote at least a great deal of the extcap interface to get the ball rolling, at least according to what I've been told at a SharkFest).
 
+## Check the Pipe
+
+In the end, and considering Roland Knapp's explainations linked to above, it's all about [[checking the packet capture pipe|Wireshark-Capture-Pipe-Read-End-Disconnect-("Breakage")]].
+
 ## References
 
 - [How to properly finalize capture in a Wireshark extcap plugin?](https://seclists.org/wireshark/2020/Nov/83) (seclists.org/wireshark) – albeit slightly outdated in the details, gives a rough idea of the differences between extcap lifecycle on Windows versus unix-likes.
