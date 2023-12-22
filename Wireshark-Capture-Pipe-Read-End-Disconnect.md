@@ -12,3 +12,81 @@ On Linux, there are at least two different working methods:
 Windows needs a different strategy: luckily, writing zero bytes using `syscall.Write` doesn't get short-circuited and properly returns an error when the consumer/reader has disconnected, while not interfering with the packet capture data stream.
 
 ## macOS
+
+## Strategies
+
+Following are simple tests written in Python – and no, Go is **not** like Python, unless you regard the use curly brackets as being "like Python" (or "like C") for what it is worth.
+
+### Poll
+
+```python
+# pype-poll.py
+
+# On Linux, when Wireshark disconnects from the reading end of the packet
+# capture pipe, the writing end of the extcap reports a POLLERR. Unfortunately,
+# macOS seems to be broken, as it never reports a POLLERR on the writing end
+# after the last consumer disconnected.
+
+import os
+import tempfile
+import atexit
+import shutil
+import time
+import select
+
+def writer(fifoname):
+    print("writer: start...")
+    wfd = os.open(fifoname, os.O_WRONLY)
+    poller = select.poll()
+    poller.register(wfd, select.POLLERR)
+    poll = poller.poll(4.0*1000)
+    if len(poll) == 0:
+        print("ERROR: timed out, disconnect not detected")
+        return
+    print("reader has disconnected", poll)
+
+def reader(fifoname):
+    print("reader: start...")
+    rfd = os.open(fifoname, os.O_RDONLY)
+    print("sleeping...")
+    time.sleep(2.0)
+    os.close(rfd)
+    print("reader closed")
+
+def cleanup(tmpdir):
+    print("removing", tmpdir)
+    shutil.rmtree(tmpdir)
+
+tmpdir = tempfile.mkdtemp(prefix="pype-")
+fifoname = os.path.join(tmpdir, "fifo")
+print("named pipe", fifoname)
+os.mkfifo(fifoname, 0o600)
+atexit.register(cleanup, tmpdir)
+
+childpid = os.fork()
+atexit.unregister(cleanup)
+if childpid == 0:
+    writer(fifoname)
+else:
+    atexit.register(cleanup, tmpdir)
+    reader(fifoname)
+    atexit.unregister(cleanup)
+    cleanup(tmpdir)
+    print("waiting for writer to terminate...")
+    os.waitpid(childpid, 0)
+```
+
+### Fstat
+
+```python
+```
+
+### Kqueue EOF
+
+```python
+```
+
+### Kqueue Pipe UNLINK
+
+```python
+```
