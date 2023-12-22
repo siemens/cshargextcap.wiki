@@ -141,10 +141,157 @@ else:
 
 ### Kqueue EOF
 
+The one that doesn't work as advertised by macOS. Maybe we're holding it wrong?
+
 ```python
+# pype-kq-eof.py
+
+# https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/kqueue.2.html
+# says:
+#
+#   EVFILT_WRITE   Takes a file descriptor as the identifier, and returns
+#                  whenever it is possible to write to the descriptor.  For
+#                  sockets, pipes and fifos, data will contain the amount of
+#                  space remaining in the write buffer.  The filter will set
+#                  EV_EOF when the reader disconnects, and for the fifo case,
+#                  this may be cleared by use of EV_CLEAR. 
+#
+# However, the example below never sees an EV_EOF despite the macOS
+# documentation claiming so (at least on 12.7.2).
+
+import os
+import tempfile
+import atexit
+import shutil
+import time
+import select
+
+def writer(fifoname):
+    print("writer: start...")
+    wfd = os.open(fifoname, os.O_WRONLY)
+    kq = select.kqueue()
+    change_list = [
+        select.kevent(
+            flags=select.KQ_EV_ADD|select.KQ_EV_EOF|select.KQ_EV_ERROR,
+            filter=select.KQ_FILTER_WRITE,
+            ident=wfd,
+        )
+    ]
+    events = kq.control(change_list, 0, 0.0)
+    if len(events) != 0:
+        print("didn't expect the Spanish Inquisition", events)
+        return
+    wait = 0.250 # ms
+    t = 0
+    while t <= 4.0:
+        events = kq.control(None, 42, 0)
+        if len(events) != 0 and events[0].flags & (select.KQ_EV_EOF|select.KQ_EV_EOF) != 0:
+            print("reader has disconnected", events)
+            return
+        print(events)
+        t+=wait
+        time.sleep(wait)
+    print("ERROR: timed out, disconnect not detected")
+
+def reader(fifoname):
+    print("reader: start...")
+    rfd = os.open(fifoname, os.O_RDONLY)
+    print("sleeping...")
+    time.sleep(2.0)
+    os.close(rfd)
+    print("reader closed")
+
+def cleanup(tmpdir):
+    print("removing", tmpdir)
+    shutil.rmtree(tmpdir)
+
+tmpdir = tempfile.mkdtemp(prefix="pype-")
+fifoname = os.path.join(tmpdir, "fifo")
+print("named pipe", fifoname)
+os.mkfifo(fifoname, 0o600)
+atexit.register(cleanup, tmpdir)
+
+childpid = os.fork()
+atexit.unregister(cleanup)
+if childpid == 0:
+    writer(fifoname)
+else:
+    atexit.register(cleanup, tmpdir)
+    reader(fifoname)
+    atexit.unregister(cleanup)
+    cleanup(tmpdir)
+    print("waiting for writer to terminate...")
+    os.waitpid(childpid, 0)
 ```
 
 ### Kqueue Pipe UNLINK
 
+The macOS workaround...
+
 ```python
+# pype-kq-vnode-delete.py
+
+# Wireshark unlinks the named pipe passed to an extcap after it has disconnected
+# on stop from the reading end. While macOS' kqueue seems to be broken with
+# respect to EVFILT_WRITE and EV_EOF on disconnecting named pipe readers, it at
+# least works with respect to unlinking the named pipe in the file system.
+
+import os
+import tempfile
+import atexit
+import shutil
+import time
+import select
+
+def writer(fifoname):
+    print("writer: start...")
+    wfd = os.open(fifoname, os.O_WRONLY)
+    kq = select.kqueue()
+    change_list = [
+        select.kevent(
+            flags=select.KQ_EV_ADD,
+            filter=select.KQ_FILTER_VNODE,
+            fflags=select.KQ_NOTE_DELETE,
+            ident=wfd,
+        )
+    ]
+    events = kq.control(change_list, 0, 0.0)
+    if len(events) != 0:
+        print("didn't expect the Spanish Inquisition", events)
+        return
+    events = kq.control(None, 42, 4.0)
+    if len(events) != 0:
+        print("reader has disconnected", events)
+        return
+    print("ERROR: timed out, disconnect not detected")
+
+def reader(fifoname):
+    print("reader: start...")
+    rfd = os.open(fifoname, os.O_RDONLY)
+    print("sleeping...")
+    time.sleep(2.0)
+    os.close(rfd)
+    print("reader closed")
+
+def cleanup(tmpdir):
+    print("removing", tmpdir)
+    shutil.rmtree(tmpdir)
+
+tmpdir = tempfile.mkdtemp(prefix="pype-")
+fifoname = os.path.join(tmpdir, "fifo")
+print("named pipe", fifoname)
+os.mkfifo(fifoname, 0o600)
+atexit.register(cleanup, tmpdir)
+
+childpid = os.fork()
+atexit.unregister(cleanup)
+if childpid == 0:
+    writer(fifoname)
+else:
+    atexit.register(cleanup, tmpdir)
+    reader(fifoname)
+    atexit.unregister(cleanup)
+    cleanup(tmpdir)
+    print("waiting for writer to terminate...")
+    os.waitpid(childpid, 0)
 ```
