@@ -9,7 +9,7 @@ On Linux, there are at least two different working methods:
 
 ## Windows
 
-Windows needs a different strategy: luckily, writing zero bytes using `syscall.Write` doesn't get short-circuited and properly returns an error when the consumer/reader has disconnected, while not interfering with the packet capture data stream.
+Windows needs a different strategy: luckily, writing zero bytes using [`syscall.Write`](https://pkg.go.dev/syscall#Write) doesn't get short-circuited and duly returns an error when the consumer/reader has disconnected, while not interfering with the packet capture data stream.
 
 ## macOS
 
