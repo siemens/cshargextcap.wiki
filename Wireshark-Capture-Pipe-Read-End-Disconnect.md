@@ -20,6 +20,8 @@ Windows needs a different strategy: luckily, writing zero bytes using [`syscall.
 
 ## macOS
 
+There's only the workaround of waiting for the named pipe supplied by Wireshark to an extcap to be unlinked in the filesystem. Neither `select()` nor `poll` strategies work on macOS. On top of this, the strategy as documented by Apple in their man page for [kqueue](https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/kqueue.2.html) does **not** work on at least macOS 12.x.
+
 ## Strategies
 
 Following are simple tests written in Python – and no, Go is **not** like Python, unless you regard the use curly brackets as being "like Python" (or "like C") for what it is worth.
