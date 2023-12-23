@@ -1,4 +1,4 @@
-The `cshargextcap` outputs debug logging if it finds an environment variable named `CSHARK_LOG` (yes, in this case with a captial `K`) that specifies the path and name of a file to log to.
+The `cshargextcap` outputs debug logging if it finds an environment variable named `CSHARK_LOG` (yes, in this case with a capital `K`) that specifies the path and name of a file to log to.
 
 ## Unix-like
 
