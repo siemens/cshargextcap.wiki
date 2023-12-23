@@ -18,23 +18,23 @@ While this is the general idea, the details are _slightly different_ between the
 
 ### ...on Unix
 
-- `SIGINT` from [`sync_pipe_stop`](https://gitlab.com/wireshark/wireshark/-/blob/f863b276c3d78c83d934d822b4bdec5d7ada9b3b/capture/capture_sync.c#L2210). As this is related to the ["sync pipe"](https://www.wireshark.org/docs/wsdg_html_chunked/ChCaptureExtcap.html#_control_protocol) this most probably doesn't apply to extcaps that aren't using the control protocol feature (few seem to do).
+1. `SIGINT` from [`sync_pipe_stop`](https://gitlab.com/wireshark/wireshark/-/blob/f863b276c3d78c83d934d822b4bdec5d7ada9b3b/capture/capture_sync.c#L2210). As this is related to the ["sync pipe"](https://www.wireshark.org/docs/wsdg_html_chunked/ChCaptureExtcap.html#_control_protocol) this most probably doesn't apply to extcaps that aren't using the control protocol feature (few seem to do, based on Roland Knapp's comments linked to above).
 
-- `SIGTERM` from [`extcap_request_stop`](https://gitlab.com/wireshark/wireshark/-/blob/f863b276c3d78c83d934d822b4bdec5d7ada9b3b/extcap.c#L1236).
+2. `SIGTERM` from [`extcap_request_stop`](https://gitlab.com/wireshark/wireshark/-/blob/f863b276c3d78c83d934d822b4bdec5d7ada9b3b/extcap.c#L1236).
 
-- grace period of [`EXTCAP_CLEANUP_TIMEOUT`](https://gitlab.com/wireshark/wireshark/-/blob/f863b276c3d78c83d934d822b4bdec5d7ada9b3b/extcap.c#L58), that is, 30s.
+3. grace period of [`EXTCAP_CLEANUP_TIMEOUT`](https://gitlab.com/wireshark/wireshark/-/blob/f863b276c3d78c83d934d822b4bdec5d7ada9b3b/extcap.c#L58), that is, 30s.
 
-- `SIGKILL` from [`extcap_terminate_cb`](https://gitlab.com/wireshark/wireshark/-/blob/f863b276c3d78c83d934d822b4bdec5d7ada9b3b/extcap.c#L1207).
+4. `SIGKILL` from [`extcap_terminate_cb`](https://gitlab.com/wireshark/wireshark/-/blob/f863b276c3d78c83d934d822b4bdec5d7ada9b3b/extcap.c#L1207).
 
 However, in view of the limited signalling available on the Windows platform and considering Roland Knapp's explainations linked to above, it might be the "easiest" way to stick with packet capture pipe monitoring. Until we collide with the macOS platform and its interpretation of famous POSIX SUSv3 syscalls... 🤦🏼
 
 ### ...on Windows
 
-- in lieu of the unix `SIGINT` a Windows extcap gets sent a `"QUIT"` message via its "signal pipe", see [`signal_pipe_capquit_to_child`](https://gitlab.com/wireshark/wireshark/-/blob/f863b276c3d78c83d934d822b4bdec5d7ada9b3b/capture/capture_sync.c#L2190). This is literally the `"QUIT"` sequence which should violate the signal pipe protocol where the first byte of any message should be an ASCII `"T"`. ...and if a Windows extcap doesn't use a signal message? 🤷🏼
+1. in lieu of the unix `SIGINT` a Windows extcap gets sent a `"QUIT"` message via its "signal pipe", see [`signal_pipe_capquit_to_child`](https://gitlab.com/wireshark/wireshark/-/blob/f863b276c3d78c83d934d822b4bdec5d7ada9b3b/capture/capture_sync.c#L2190). This is literally the `"QUIT"` sequence which should violate the signal pipe protocol where the first byte of any message should be an ASCII `"T"`. ...and if a Windows extcap doesn't use a signal message? 🤷🏼
 
-- there doesn't seem to be any equivalent for Windows extcaps of the `SIGTERM` signalling used on unix.
+2. there doesn't seem to be any equivalent for Windows extcaps of the `SIGTERM` signalling used on unix.
 
-- `TerminateProcess` instead of `SIGKILL`.
+3. `TerminateProcess` instead of `SIGKILL`.
 
 So the bottom line for extcaps on Windows is: check the pipe! `cshargextcap` does this by writing empty strings using [`syscall.Write`](https://pkg.go.dev/syscall#Write) from time to time and watching for an error to be returned, or not. This is basically what Wireshark developer Roland Knall pointed out in the mailing list reply linked to above (_nota bene:_ Roland is the one who wrote at least a great deal of the extcap interface to get the ball rolling, at least according to what I've been told at a SharkFest).
 
