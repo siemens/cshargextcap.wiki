@@ -20,7 +20,7 @@ While this is the general idea, the details are _slightly different_ between the
 
 1. `SIGINT` from [`sync_pipe_stop`](https://gitlab.com/wireshark/wireshark/-/blob/f863b276c3d78c83d934d822b4bdec5d7ada9b3b/capture/capture_sync.c#L2210). As this is related to the ["sync pipe"](https://www.wireshark.org/docs/wsdg_html_chunked/ChCaptureExtcap.html#_control_protocol) this most probably doesn't apply to extcaps that aren't using the control protocol feature (few seem to do, based on Roland Knapp's comments linked to above).
 
-2. `SIGTERM` from [`extcap_request_stop`](https://gitlab.com/wireshark/wireshark/-/blob/f863b276c3d78c83d934d822b4bdec5d7ada9b3b/extcap.c#L1236).
+2. `SIGTERM` from [`extcap_request_stop`](https://gitlab.com/wireshark/wireshark/-/blob/f863b276c3d78c83d934d822b4bdec5d7ada9b3b/extcap.c#L1236). The `SIGTERM` gets sent regardless of control pipe or no (at least on a recent Wireshark 4.2.x).
 
 3. grace period of [`EXTCAP_CLEANUP_TIMEOUT`](https://gitlab.com/wireshark/wireshark/-/blob/f863b276c3d78c83d934d822b4bdec5d7ada9b3b/extcap.c#L58), that is, 30s.
 
