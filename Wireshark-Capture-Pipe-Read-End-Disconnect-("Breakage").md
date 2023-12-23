@@ -11,6 +11,11 @@ Highly recommended reading: [select would indicate pipe is readable when there's
 
 According to the [`os/signal`](https://pkg.go.dev/os/signal#hdr-SIGPIPE) package documentation: per default, `SIGPIPE` for the file descriptor numbers 1 and 2 will exit the program (and thus extcap plugin). A `SIGPIPE` on any other file descriptor will take no action, and the corresponding write will fail with `EPIPE`. When using `signal.Notify` on `SIGPIPE`, then the file descriptor doesn't matter anymore, and the signal will be delivered to the notification channel regardless of file descriptor number.
 
+
+## `cshargextcap` and SIGPIPE
+
+`cshargextcap` goes with the default Go setup, that is, writing to especially the Wireshark capture pipe/fifo will cause the affected write calls to return `EPIPE`. In particular, the plugin won't be prematurely aborted (unless Wireshark closes the stdout/stderr fifos on file descriptors 1 and 2 of the extcap).
+
 ## Linux
 
 On Linux, there are at least two different working methods:
