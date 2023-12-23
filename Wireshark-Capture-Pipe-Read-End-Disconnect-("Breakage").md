@@ -7,6 +7,10 @@ Highly recommended reading: [select would indicate pipe is readable when there's
 - table 63-5 doesn't mention the writing end becoming _readable_ for `select()` upon the reader disconnecting.
 - table 63-5 mentions `poll()` returning `POLLOUT | POLLERR` upon the reading disconnecting. Except that macOS doesn't implement this behavior.
 
+## Go and SIGPIPE
+
+According to the [`os/signal`](https://pkg.go.dev/os/signal#hdr-SIGPIPE) package documentation: per default, `SIGPIPE` for the file descriptor numbers 1 and 2 will exit the program (and thus extcap plugin). A `SIGPIPE` on any other file descriptor will take no action, and the corresponding write will fail with `EPIPE`. When using `signal.Notify` on `SIGPIPE`, then the file descriptor doesn't matter anymore, and the signal will be delivered to the notification channel regardless of file descriptor number.
+
 ## Linux
 
 On Linux, there are at least two different working methods:
