@@ -2,7 +2,7 @@
 
 ## At a Glance
 
-The `cshargextcap` is a [Wireshark](https://wireshark.org) [extcap](https://www.wireshark.org/docs/wsdg_html_chunked/ChCaptureExtcap.html) plugin that allows Wireshark to directly capturing container traffic using the [Edgeshark](https://github.com/siemens/edgeshark) service.
+The `cshargextcap` is a [Wireshark](https://wireshark.org) [extcap](https://www.wireshark.org/docs/wsdg_html_chunked/ChCaptureExtcap.html) plugin that allows Wireshark to directly capture container traffic using the [Edgeshark](https://github.com/siemens/edgeshark) service.
 
 ## This Wiki
 
