@@ -23,5 +23,5 @@ csharg --host http://localhost:5001 list
 csharg --host http://localhost:5001 capture container edgeshark-gostwire-1 | tshark -i -
 ```
 
-You might notice that `csharg` is much more forgiving in terms of prefixes. If you don't specify them it'll try to find a suitable match nev ertheless. For more details, `csharg help` and `csharg help capture container` are your friend.
+You might notice that `csharg` is much more forgiving in terms of prefixes. If you don't specify them it'll try to find a suitable match nevertheless. For more details, `csharg help` and `csharg help capture container` are your friends.
 
