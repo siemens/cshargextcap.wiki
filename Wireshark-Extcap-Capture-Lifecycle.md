@@ -26,6 +26,8 @@ While this is the general idea, the details are _slightly different_ between the
 
 - Windows: Wireshark does not send any signals on Windows. It will terminate the extcap process the hard way and only then remove the named pipe/fifo. Thus, watching the named pipe/fifo to get closed on the reader end currently is somewhat pointless, as the extcap won't ever live to tell.
 
+This behavior applies to both Wireshark and `tshark`.
+
 ### ...on Unix
 
 1. `SIGINT` from [`sync_pipe_stop`](https://gitlab.com/wireshark/wireshark/-/blob/f863b276c3d78c83d934d822b4bdec5d7ada9b3b/capture/capture_sync.c#L2210). As this is related to the ["sync pipe"](https://www.wireshark.org/docs/wsdg_html_chunked/ChCaptureExtcap.html#_control_protocol) this most probably doesn't apply to extcaps that aren't using the control protocol feature (few seem to do, based on Roland Knapp's comments linked to above).
