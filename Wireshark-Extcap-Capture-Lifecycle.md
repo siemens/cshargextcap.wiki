@@ -1,20 +1,30 @@
+While the beginning of an extcap capture lifecycle is easy to understand (=gets started with `fifo` CLI argument), we need to talk about ... the death of extcaps. At some point, every extcap needs to go, especially when the user presses the big friendly "STOP" button.
+
 ## Captured Packet Named Pipe
 
 Wireshark passes an extcap the path to a named pipe using the `--fifo NAMEDPIPEPATH` CLI argument, in addition to the `--capture` argument. That's where the extcap is supposed to stuff the captured packets into. And that's the simple part of the story, so let's move on to the dirty details.
 
 ## Signalling an Extcap the End of the Capture
 
-> [Wireshark-dev: Re: [Wireshark-dev] How to stop extcap gracefully](https://www.wireshark.org/lists/wireshark-dev/202111/msg00024.html):
+> Roland Knall: [Wireshark-dev: Re: [Wireshark-dev] How to stop extcap gracefully](https://www.wireshark.org/lists/wireshark-dev/202111/msg00024.html) (27 Nov 2021 22:35:51 +0100):
 >
 > Due to the nature of extcaps, they are not explicitly closed. Instead, you should monitor the created pipes. Dumpcap closes those pipes when the capture has finished. We do send them a kill signal, but due to the nature of the signal handling, this signal may be missed.
 >
 > The sure fire way is, if the pipe gets closed, end the extcap from the extcap side.
 
-> [Wireshark-dev: Re: [Wireshark-dev] How to stop extcap gracefully](https://www.wireshark.org/lists/wireshark-dev/202111/msg00026.html):
+As it turns out, this isn't exactly the full situation anymore, but more on it later.
+
+> Roland Knall: [Wireshark-dev: Re: [Wireshark-dev] How to stop extcap gracefully](https://www.wireshark.org/lists/wireshark-dev/202111/msg00026.html) (27 Nov 2021 23:22:02 +0100):
 >
 > extcap programs work a little differently than capture interfaces, as such it was meant as a management system for piped input, where you have either a finite number of packets to send to wireshark or you have total control over what to send. **When you have sent all the information you wanted to send, you simply exit the program. If Wireshark closes the pipe before, we "should" cleanly exit due to the fact that dumpcap closes the control stream and terminates the program execution**, as we are running in a child-thread. We have seen in the past, that this might not always happen 100% [_emphasis ours_]
 
 While this is the general idea, the details are _slightly different_ between the unix and Windows platforms.
+
+### TL;DR
+
+- Unix: Wireshark sends a `SIGTERM`. If the extcap doesn't terminate within 30s, Wireshark will then go for the kill, erm, `SIGKILL`. Wireshark unlinks the named pipe/fifo only **after** the extcap terminated/`SIGKILL`. So watching the named pipe/fifo to get closed on the reader end won't ever give the extcap the indication to terminate, as it will be already terminated by then.
+
+- Windows: Wireshark does not send any signals on Windows. It will terminate the extcap process the hard way and only then remove the named pipe/fifo. Thus, watching the named pipe/fifo to get closed on the reader end currently is somewhat pointless, as the extcap won't ever live to tell.
 
 ### ...on Unix
 
