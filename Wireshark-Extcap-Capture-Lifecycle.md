@@ -50,9 +50,9 @@ However, in view of the limited signalling available on the Windows platform and
 
 So the bottom line for extcaps on Windows is: check the pipe! `cshargextcap` does this by writing empty strings using [`syscall.Write`](https://pkg.go.dev/syscall#Write) from time to time and watching for an error to be returned, or not. This is basically what Wireshark developer Roland Knall pointed out in the mailing list reply linked to above (_nota bene:_ Roland is the one who wrote at least a great deal of the extcap interface to get the ball rolling, at least according to what I've been told at a SharkFest).
 
-## Check the Pipe
+## Don't Check the Pipe
 
-In the end, and considering Roland Knapp's explainations linked to above, it's all about [[checking the packet capture pipe|Wireshark-Capture-Pipe-Read-End-Disconnect-("Breakage")]].
+Considering the current implementation and its direction as of Wireshark 4.2, checking the pipe isn't useful: the extcap gets terminated before the pipe gets closed. On Linux, there's the signalling beforehand, on Windows there currently is no signalling (but there is discussion about sending break/ctrl-c events, but nothing has been implemented yet).
 
 ## References
 
